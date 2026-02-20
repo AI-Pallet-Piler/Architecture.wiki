@@ -55,14 +55,14 @@ AI-Pallet-Piler is a comprehensive warehouse automation system designed to optim
         ┌────────────────────┼────────────────────┐
         │                    │                    │
    ┌────▼─────┐    ┌────────▼────────┐    ┌─────▼───────┐
-   │ Backend   │    │ Security API    │    │   Redis     │
-   │ (FastAPI) │    │ (FastAPI)       │    │ (Cache)     │
-   │ Port: 8000    │ Port: 8090      │    │ Port: 6379  │
+   │ Backend  │    │ Security API    │    │   Redis     │
+   │ (FastAPI)│    │ (FastAPI)       │    │ (Cache)     │
+   │ Port:8000|    │ Port: 8090      │    │ Port: 6379  │
    └────┬─────┘    └────────┬────────┘    └─────────────┘
         │                   │
         └───────────┬───────┘
                     │
-            ┌───────▼────────┐
+            ┌───────▼─────────┐
             │   PostgreSQL    │
             │   (Database)    │
             │   Port: 5432    │
