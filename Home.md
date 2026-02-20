@@ -40,7 +40,7 @@ AI-Pallet-Piler is a comprehensive warehouse automation system designed to optim
 ┌─────────────────────────────────────────────────────────┐
 │                     Client Layer                        │
 ├─────────────────────────────────────────────────────────┤
-│  Front-end-Web (React/Vite)  │  Front-end-App (Next.js)│
+│  Front-end-Web (React/Vite)  │  Front-end-App (Next.js) │
 │  Port: 5173                   │  Port: 3000             │
 └──────────────┬─────────────────────────────┬────────────┘
                │                             │
