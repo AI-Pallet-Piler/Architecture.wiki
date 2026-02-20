@@ -234,3 +234,34 @@ environment:
 | | Docker Compose | Latest | Orchestration |
 
 ---
+
+## Prerequisites
+
+### System Requirements
+- **OS:** Windows 10+, macOS 10.15+, Linux (Ubuntu 18.04+)
+- **RAM:** Minimum 4GB (8GB recommended)
+- **Disk Space:** Minimum 5GB free space
+
+### Software Requirements
+1. **Docker Desktop**
+   - Download: https://www.docker.com/products/docker-desktop
+   - Includes Docker Engine and Docker Compose
+   - Minimum version: 20.10+
+
+2. **Git** (optional but recommended)
+   - Download: https://git-scm.com/
+   - For cloning repositories
+
+3. **Node.js** (optional, if developing frontend)
+   - Download: https://nodejs.org/
+   - Version: 16.0+
+
+4. **Python** (optional, if developing backend/gateway)
+   - Download: https://www.python.org/
+   - Version: 3.9+
+
+### Network Requirements
+- Ports 3000, 5173, 8000, 8080, 8090, 5432, 6379 must be available
+- Outbound internet access for pulling Docker images
+
+---
