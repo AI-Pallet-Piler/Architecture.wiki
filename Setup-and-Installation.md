@@ -254,3 +254,57 @@ docker compose up -d --scale backend=1
 ```
 
 ---
+
+## Service Dependencies
+
+### Dependency Graph
+
+```
+front-end-web        front-end-app
+        │                  │
+        └──────────┬───────┘
+                   │
+            api-gateway
+            /      │      \
+           /       │       \
+      backend   security-api  redis
+           │          │       │
+           └─────┬────┴───────┘
+                 │
+            database
+```
+
+### Startup Order
+
+Docker Compose automatically manages dependencies:
+
+1. **Redis** - No dependencies (starts first)
+2. **PostgreSQL** - No dependencies, health check enabled
+3. **Backend** - Waits for database to be healthy
+4. **Security API** - Waits for Redis
+5. **API Gateway** - Starts after above services
+6. **Frontend Services** - No strict dependencies
+
+### Health Checks
+
+Only **PostgreSQL** has an explicit health check. Others depend on readiness probes or manual verification.
+
+**Verify service health:**
+```bash
+# Check API Gateway
+curl http://localhost:8080/health
+
+# Check Backend
+curl http://localhost:8000/docs
+
+# Check Security API
+curl http://localhost:8090/docs
+
+# Check PostgreSQL
+docker compose exec database pg_isready -U $POSTGRES_USER
+
+# Check Redis
+docker compose exec redis redis-cli ping
+```
+
+---
