@@ -291,4 +291,4 @@ CREATE INDEX idx_inventory_product ON inventory(product_id);
 - [Service Components](Service-Components.md) - Service architecture
 - [API Documentation](API-Documentation.md) - API endpoints and formats
 - [Authentication](Authentication.md) - Auth flow details
-- [Backend Documentation](../Backend.wiki/Home.md) - Business logic details
+- [Backend Documentation](https://github.com/AI-Pallet-Piler/Backend/wiki) - Business logic details

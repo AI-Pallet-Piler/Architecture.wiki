@@ -242,8 +242,8 @@ Currently **not enforced**. May be added in future versions.
 
 ## For More Information
 
-- [Backend Service Documentation](../Backend.wiki/Home.md)
-- [Security API Documentation](../Security-API.wiki/Home.md)
-- [API Gateway Documentation](../API-gateway.wiki/Home.md)
+- [Backend Service Documentation](https://github.com/AI-Pallet-Piler/Backend/wiki)
+- [Security API Documentation](https://github.com/AI-Pallet-Piler/Security-API/wiki)
+- [API Gateway Documentation](https://github.com/AI-Pallet-Piler/API-gateway/wiki)
 
 ---

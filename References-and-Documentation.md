@@ -9,13 +9,17 @@
 - [React Documentation](https://react.dev/)
 - [Next.js Documentation](https://nextjs.org/docs)
 
-### Project Repositories
-- [Architecture](https://github.com/AI-Pallet-Piler/Architecture)
-- [Backend](https://github.com/AI-Pallet-Piler/Backend)
-- [API Gateway](https://github.com/AI-Pallet-Piler/API-gateway)
-- [Security API](https://github.com/AI-Pallet-Piler/Security-API)
-- [Front-end-Web](https://github.com/AI-Pallet-Piler/Front-end-Web)
-- [Front-end-App](https://github.com/AI-Pallet-Piler/Front-end-App)
+### Project Repositories & Wikis
+- [Architecture Wiki](https://github.com/AI-Pallet-Piler/Architecture/wiki) - System design and integration
+- [Backend Wiki](https://github.com/AI-Pallet-Piler/Backend/wiki) - Business logic and algorithms
+- [API Gateway Wiki](https://github.com/AI-Pallet-Piler/API-gateway/wiki) - Request routing and middleware
+- [Security API Wiki](https://github.com/AI-Pallet-Piler/Security-API/wiki) - Authentication and tokens
+- [Architecture Repository](https://github.com/AI-Pallet-Piler/Architecture) - System deployment and configuration
+- [Backend Repository](https://github.com/AI-Pallet-Piler/Backend) - Business logic service
+- [API Gateway Repository](https://github.com/AI-Pallet-Piler/API-gateway) - Request routing service
+- [Security API Repository](https://github.com/AI-Pallet-Piler/Security-API) - Authentication service
+- [Front-end-Web Repository](https://github.com/AI-Pallet-Piler/Front-end-Web) - Web portal
+- [Front-end-App Repository](https://github.com/AI-Pallet-Piler/Front-end-App) - Mobile PWA app
 
 ### Python Modules Reference
 - [Python OS Module](https://docs.python.org/3/library/os.html)

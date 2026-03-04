@@ -224,9 +224,9 @@ environment:
 
 ## Related Documentation
 
-- Setup, prerequisites, and environment variables: [Setup-and-Installation.md](Setup-and-Installation.md)
-- Request lifecycle and processing paths: [Data-Flow.md](Data-Flow.md)
-- Authentication and token handling: [Authentication.md](Authentication.md)
-- Endpoint contracts and examples: [API-Documentation.md](API-Documentation.md)
+- Setup, prerequisites, and environment variables: [Setup-and-Installation](Setup-and-Installation.md)
+- Request lifecycle and processing paths: [Data-Flow](Data-Flow.md)
+- Authentication and token handling: [Authentication](Authentication.md)
+- Endpoint contracts and examples: [API-Documentation](API-Documentation.md)
 
 ---

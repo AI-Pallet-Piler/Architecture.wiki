@@ -98,10 +98,10 @@ This page is intentionally concise. It is the navigation entry point for Archite
 
 ## Cross-Repo Deep Dives
 
-- **[Backend Service](../Backend.wiki/Home.md)** - Business logic, models, and algorithm integration
-- **[Security API](../Security-API.wiki/Home.md)** - Auth implementation and token service internals
-- **[API Gateway](../API-gateway.wiki/Home.md)** - Routing, middleware, and observability
-- **[Pallet Piling Algorithm](../Backend.wiki/Piler-Algorithm.md)** - Packing strategy details
+- **[Backend Service](https://github.com/AI-Pallet-Piler/Backend/wiki)** - Business logic, models, and algorithm integration
+- **[Security API](https://github.com/AI-Pallet-Piler/Security-API/wiki)** - Auth implementation and token service internals
+- **[API Gateway](https://github.com/AI-Pallet-Piler/API-gateway/wiki)** - Routing, middleware, and observability
+- **[Pallet Piling Algorithm](https://github.com/AI-Pallet-Piler/Backend/wiki/Piler-Algorithm)** - Packing strategy details
 
 ---
 
