@@ -259,19 +259,40 @@ docker compose up -d --scale backend=1
 
 ### Dependency Graph
 
-```
-front-end-web        front-end-app
-        │                  │
-        └──────────┬───────┘
-                   │
-            api-gateway
-            /      │      \
-           /       │       \
-      backend   security-api  redis
-           │          │       │
-           └─────┬────┴───────┘
-                 │
-            database
+```mermaid
+graph TB
+    subgraph Frontends["🌐 Frontend Layer"]
+        WEB["Front-end-Web<br/>Port 5173"]
+        APP["Front-end-App<br/>Port 3000"]
+    end
+    
+    subgraph Gateway["⚙️ API Layer"]
+        GW["API Gateway<br/>Port 8080"]
+    end
+    
+    subgraph Services["🖥️ Backend Services"]
+        BE["Backend<br/>Port 8000"]
+        SEC["Security API<br/>Port 8090"]
+    end
+    
+    subgraph Data["🗄️ Data Layer"]
+        REDIS["Redis<br/>Port 6379"]
+        DB["PostgreSQL<br/>Port 5432"]
+    end
+    
+    WEB --> GW
+    APP --> GW
+    GW --> BE
+    GW --> SEC
+    BE --> DB
+    SEC --> REDIS
+    SEC --> DB
+    
+    style GW fill:#95a5a6,stroke:#2c3e50,color:#fff,stroke-width:2px
+    style BE fill:#3498db,stroke:#2c3e50,color:#fff
+    style SEC fill:#e74c3c,stroke:#2c3e50,color:#fff
+    style DB fill:#f39c12,stroke:#2c3e50,color:#fff
+    style REDIS fill:#27ae60,stroke:#2c3e50,color:#fff
 ```
 
 ### Startup Order
