@@ -1,363 +1,242 @@
-# Authentication & Security
+# Authentication Architecture
 
-Comprehensive guide to authentication flows, token management, and security in the AI-Pallet-Piler system.
+System-level overview of authentication strategy and security architecture in the AI-Pallet-Piler system.
+
+> **📖 For Implementation Details:** See the [Security API Authentication Guide](https://github.com/AI-Pallet-Piler/Security-API/wiki/Authentication) for complete flows, JWT structure, and configuration.
+
+---
 
 ## Overview
 
-The system uses **JWT (JSON Web Tokens)** for stateless authentication with the following features:
+The AI-Pallet-Piler system uses a **distributed authentication architecture** with:
 
-- **Badge-based login** for pickers (quick, efficient)
-- **Email/password login** for managers and admins
-- **Token refresh** mechanism for extended sessions
-- **Token revocation** on logout
-- **Redis-backed token cache** for fast validation
+- **Centralized authentication service** (Security API)
+- **Stateless JWT tokens** for scalability
+- **Token-based authorization** across all services
+- **Role-based access control** (picker, manager, admin)
 
-## JWT Token Structure
+This design enables horizontal scaling and service independence while maintaining secure, centralized identity management.
 
+---
+
+## Authentication Strategy
+
+### Why JWT?
+
+**Stateless Authentication Benefits:**
+- ✅ **No session storage** - Scales horizontally without sticky sessions
+- ✅ **Service independence** - Backend doesn't need to call Security API for every request
+- ✅ **Fast validation** - Gateway validates tokens locally with signature check
+- ✅ **Cross-platform** - Same token works for Web, Mobile, API clients
+- ✅ **Payload includes claims** - User ID and role embedded in token
+
+**Trade-offs:**
+- ⚠️ **Can't revoke immediately** - Must use blacklist for early revocation
+- ⚠️ **Token size** - Larger than session IDs (~200 bytes vs 16 bytes)
+- ⚠️ **Secret key security critical** - Compromise = all tokens compromised
+
+---
+
+## System Architecture
+
+```mermaid
+graph TB
+    subgraph Clients
+        Mobile["Mobile App<br/>(Pickers)"]
+        Web["Web Portal<br/>(Managers/Admins)"]
+    end
+    
+    subgraph Security Layer
+        GW["API Gateway<br/>Token Validation"]
+        SEC["Security API<br/>Token Generation"]
+        REDIS["Redis<br/>Token Cache & Blacklist"]
+    end
+    
+    subgraph Data Layer
+        BE["Backend<br/>User Data & Password Hashing"]
+        DB["PostgreSQL<br/>User Records"]
+    end
+    
+    Mobile -->|Badge Login| GW
+    Web -->|Email/Password Login| GW
+    GW -->|Auth Requests| SEC
+    GW -->|API Requests<br/>(with validated token)| BE
+    SEC <-->|Token Storage| REDIS
+    SEC -->|User Validation| BE
+    BE <-->|User Data| DB
+    
+    style SEC fill:#e74c3c,stroke:#c0392b,color:#fff
+    style GW fill:#95a5a6,stroke:#7f8c8d,color:#fff
+    style BE fill:#3498db,stroke:#2980b9,color:#fff
+    style REDIS fill:#e67e22,stroke:#d35400,color:#fff
 ```
-Header: {
-  "alg": "HS256",
-  "typ": "JWT"
-}
 
-Payload: {
-  "sub": "user_id",
-  "email": "user@example.com",
-  "role": "picker",
-  "iat": 1234567890,
-  "exp": 1234571490
-}
+### Component Responsibilities
 
-Signature: HMACSHA256(base64(header) + "." + base64(payload), SECRET_KEY)
-```
+| Component | Responsibility | Authentication Role |
+|-----------|---------------|---------------------|
+| **Security API** | JWT generation, validation, refresh, revocation | Issues and validates tokens |
+| **API Gateway** | Token validation, request routing | Validates tokens before routing |
+| **Backend** | User data, password hashing, credential validation | Validates credentials, stores user data |
+| **Redis** | Token cache, blacklist, JTI tracking | Fast token lookup and revocation |
+| **PostgreSQL** | User records, hashed passwords | Persistent user storage |
+
+---
+
+## Login Methods
+
+### Badge-Based Login (Pickers)
+
+**Use Case:** Fast warehouse floor access without typing passwords
+
+**Flow:**
+1. Picker scans badge or enters badge number (e.g., "P1001")
+2. Security API asks Backend: "Is this badge valid?"
+3. Backend checks database for user with that badge
+4. Security API generates JWT tokens
+5. Picker app stores tokens and navigates to dashboard
+
+**Advantages:**
+- ⚡ Fast login (2-3 seconds)
+- 📱 Mobile-optimized (can use barcode scanner)
+- 🔒 Secure (badge tied to specific user)
+
+**Security Consideration:** Physical badge security is critical. Lost/stolen badges must be deactivated immediately.
+
+---
+
+### Email/Password Login (Managers/Admins)
+
+**Use Case:** Secure access for management and administrative roles
+
+**Flow:**
+1. User enters email and password
+2. Security API asks Backend: "Are these credentials valid?"
+3. Backend retrieves user record and verifies password hash (bcrypt)
+4. Security API generates JWT tokens
+5. Web portal stores tokens and navigates to dashboard
+
+**Advantages:**
+- 🔐 Strong authentication (password complexity enforced)
+- 👤 Personal accountability (tied to specific email)
+- 🔄 Password reset capability
+
+---
+
+## Token Lifecycle
 
 ### Token Types
 
-| Token | Lifetime | Purpose | Storage |
-|-------|----------|---------|---------|
-| **access_token** | 15 minutes | API requests | localStorage |
-| **refresh_token** | 7 days | Get new access token | localStorage + Redis JTI |
+| Token | Lifetime | Purpose | Validation Frequency |
+|-------|----------|---------|---------------------|
+| **Access Token** | 15 minutes | Authorize API requests | Every request (at Gateway) |
+| **Refresh Token** | 7 days | Obtain new access token | Only on token refresh |
 
----
+### Why Two Tokens?
 
-## Login Flows
+**Access Token (Short-lived):**
+- Embedded in every API request
+- If stolen, attacker has limited window (15 min)
+- Validated on every request = performance critical
 
-### 1. Picker Badge Login
+**Refresh Token (Long-lived):**
+- Used infrequently (every 15 minutes max)
+- Stored in Redis for revocation capability
+- Enables long sessions without repeated logins
 
-**Endpoint:** `POST /auth/v1/login-badge`  
-**Request:**
-```json
-{
-  "badge_number": "P1001"
-}
-```
-
-**Flow:**
-
-```mermaid
-sequenceDiagram
-    participant Picker as Picker App
-    participant GW as API Gateway
-    participant SEC as Security API
-    participant BE as Backend
-    participant DB as PostgreSQL
-    participant REDIS as Redis
-    
-    Picker->>GW: POST /auth/v1/login-badge<br/>{badge_number: "P1001"}
-    GW->>SEC: Proxy to Security API
-    SEC->>BE: POST /api/v1/auth/validate<br/>Get user by badge
-    BE->>DB: SELECT * FROM users<br/>WHERE badge_number = 'P1001'
-    DB-->>BE: User record {id, email, role}
-    BE-->>SEC: User data
-    SEC->>SEC: Generate JWT tokens
-    SEC->>REDIS: Store refresh token JTI<br/>(key: jwt_auth:refresh:{user_id})
-    SEC-->>GW: {access_token, refresh_token}
-    GW-->>Picker: {access_token, refresh_token}
-    Picker->>Picker: localStorage.setItem('access_token')<br/>localStorage.setItem('refresh_token')
-    Picker->>Picker: Redirect to dashboard
-```
-
-**Success Response (200):**
-```json
-{
-  "access_token": "eyJhbGc...",
-  "refresh_token": "eyJhbGc...",
-  "token_type": "bearer",
-  "expires_in": 900
-}
-```
-
-**Error Response (401):**
-```json
-{
-  "detail": "Badge not found",
-  "status": "error",
-  "code": 401
-}
-```
-
----
-
-### 2. Manager/Admin Email Login
-
-**Endpoint:** `POST /auth/v1/login`  
-**Request:**
-```json
-{
-  "email": "manager@warehouse.com",
-  "password": "SecurePassword123"
-}
-```
-
-**Flow:**
-
-```mermaid
-sequenceDiagram
-    participant Manager as Web Portal
-    participant GW as API Gateway
-    participant SEC as Security API
-    participant BE as Backend
-    participant DB as PostgreSQL
-    participant REDIS as Redis
-    
-    Manager->>GW: POST /auth/v1/login<br/>{email, password}
-    GW->>SEC: Proxy to Security API
-    SEC->>BE: POST /api/v1/auth/validate<br/>{email, password}
-    BE->>DB: SELECT * FROM users<br/>WHERE email = 'manager@warehouse.com'
-    DB-->>BE: User with hashed_password
-    BE->>BE: verify_password(input, stored_hash)
-    alt Password Match
-        BE-->>SEC: User data {id, email, role}
-    else Password Mismatch
-        BE-->>SEC: 401 Unauthorized
-    end
-    SEC->>SEC: Generate JWT tokens
-    SEC->>REDIS: Store refresh token JTI
-    SEC-->>GW: {access_token, refresh_token}
-    GW-->>Manager: {access_token, refresh_token}
-    Manager->>Manager: localStorage.setItem('access_token')<br/>localStorage.setItem('refresh_token')
-    Manager->>Manager: Decode JWT for user info
-    Manager->>Manager: Redirect to dashboard
-```
-
-**Success Response (200):**
-```json
-{
-  "access_token": "eyJhbGc...",
-  "refresh_token": "eyJhbGc...",
-  "token_type": "bearer",
-  "expires_in": 900
-}
-```
-
-**Error Response (401):**
-```json
-{
-  "detail": "Invalid email or password",
-  "status": "error",
-  "code": 401
-}
-```
-
----
-
-## Token Refresh
-
-**Endpoint:** `POST /auth/v1/refresh`  
-**Request:**
-```json
-{
-  "refresh_token": "eyJhbGc..."
-}
-```
-
-**Flow:**
+### Request Validation Flow
 
 ```mermaid
 sequenceDiagram
     participant Client
-    participant GW as API Gateway
-    participant SEC as Security API
-    participant REDIS as Redis
-    participant DB as PostgreSQL
+    participant Gateway
+    participant Security
+    participant Backend
     
-    Client->>GW: POST /auth/v1/refresh<br/>{refresh_token}
-    GW->>SEC: Proxy request
-    SEC->>SEC: Decode and verify refresh_token
-    SEC->>REDIS: Check if token JTI exists (not revoked)
+    Client->>Gateway: GET /api/v1/orders<br/>Authorization: Bearer <token>
+    Gateway->>Security: Is this token valid?
     alt Token Valid
-        REDIS-->>SEC: JTI found
-        SEC->>DB: Get user data
-        DB-->>SEC: User record
-        SEC->>SEC: Generate new access_token
-        SEC->>REDIS: Store new refresh_token JTI (if rotation enabled)
-        SEC-->>GW: {access_token, refresh_token?}
-    else Token Revoked/Expired
-        REDIS-->>SEC: JTI not found or expired
-        SEC-->>GW: 401 Unauthorized
-    end
-    
-    alt Success
-        GW-->>Client: {access_token, refresh_token?}
-    else Failure
-        GW-->>Client: 401 error
+        Security-->>Gateway: Valid (user_id, role)
+        Gateway->>Backend: Forward request with user context
+        Backend-->>Gateway: Order data
+        Gateway-->>Client: 200 OK
+    else Token Invalid/Expired
+        Security-->>Gateway: Invalid
+        Gateway-->>Client: 401 Unauthorized
         Client->>Client: Redirect to login
     end
 ```
 
-**Response (200):**
-```json
-{
-  "access_token": "eyJhbGc...",
-  "token_type": "bearer",
-  "expires_in": 900
-}
+---
+
+## Security Considerations
+
+### ✅ Current Implementation
+
+**Authentication:**
+- JWT with HMAC-SHA256 signature
+- Short-lived access tokens (15 min)
+- Refresh token rotation
+- Token blacklist on logout
+
+**Credential Security:**
+- Passwords hashed with bcrypt (cost factor: 12)
+- Never store plaintext passwords
+- Backend validates credentials, Security API never sees passwords
+
+**Data Protection:**
+- CORS configured for allowed origins only
+- Token signature prevents tampering
+- Redis TTL ensures expired tokens are purged
+
+### ⚠️ Production Hardening Needed
+
+**Critical:**
+- 🔐 **HTTPS/TLS required** - Tokens sent in plaintext over HTTP
+- 🗝️ **Secret key in vault** - Currently in .env file
+- 🍪 **httpOnly cookies** - localStorage vulnerable to XSS
+
+**Strongly Recommended:**
+- ⏱️ **Rate limiting** - Prevent brute force attacks
+- 📍 **IP whitelisting** - Restrict admin access
+- 🔐 **MFA for admins** - Extra security layer
+- 📊 **Auth event logging** - Audit trail for compliance
+
+---
+
+## Authorization (Future)
+
+### Current State
+
+Authentication ✅ (is user logged in?)  
+Authorization ⏳ (what can user do?) - **Frontend only**
+
+### Planned Implementation
+
+**Gateway-Level Authorization:**
+```
+GET /api/v1/orders → Allowed: picker, manager, admin
+POST /api/v1/orders → Allowed: manager, admin
+DELETE /api/v1/orders → Allowed: admin only
 ```
 
----
-
-## Token Validation
-
-**Called on Every API Request**
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant GW as API Gateway
-    participant SEC as Security API
-    participant BE as Backend
-    participant REDIS as Redis
-    
-    Client->>GW: GET /api/v1/orders<br/>Authorization: Bearer {token}
-    GW->>GW: Extract token from header
-    GW->>SEC: POST /auth/v1/validate<br/>{token}
-    SEC->>SEC: Decode JWT signature
-    alt Signature Valid
-        SEC->>REDIS: Check token blacklist
-        REDIS-->>SEC: Token OK / blacklisted
-        SEC->>SEC: Check token expiration
-        alt Token Not Expired & Not Blacklisted
-            SEC-->>GW: {valid: true, user_id, role}
-        else Token Invalid
-            SEC-->>GW: 401 Unauthorized
-        end
-    else Signature Invalid
-        SEC-->>GW: 401 Unauthorized
-    end
-    
-    alt Valid
-        GW->>BE: Forward request with user context
-        BE-->>GW: Response
-        GW-->>Client: Response
-    else Invalid
-        GW-->>Client: 401 Unauthorized error
-    end
-```
-
----
-
-## Logout
-
-**Endpoint:** `POST /auth/v1/logout`  
-**Request:**
-```json
-{
-  "refresh_token": "eyJhbGc..."
-}
-```
-
-**Flow:**
-1. Client sends refresh_token to logout endpoint
-2. Security API extracts JTI from refresh_token
-3. Adds JTI to Redis blacklist with expiration = token's exp time
-4. Client removes tokens from localStorage
-5. Client redirects to login page
-
-**Response (200):**
-```json
-{
-  "message": "Successfully logged out",
-  "status": "success"
-}
-```
-
----
-
-## User Roles & Permissions
-
-### Current Implementation
-Currently, the system validates **authentication only** (is user logged in?). Authorization (what can user do?) is handled at the frontend level.
-
-### User Roles
-
-| Role | Description | Login Method | Features |
-|------|-------------|--------------|----------|
-| **picker** | Warehouse staff picking items | Badge number | Access picker dashboard, view orders |
-| **manager** | Warehouse operations management | Email/password | Manage orders, view reports, manage inventory |
-| **admin** | System administration | Email/password | Full system access, user management, settings |
-
-### Future Authorization
-Once authorization is implemented, role checks will be enforced at the API Gateway or Backend level.
-
----
-
-## Security Best Practices
-
-### ✅ Currently Implemented
-- JWT tokens with HS256 signature
-- Password hashing with bcrypt
-- Token expiration (15 min access, 7 day refresh)
-- Refresh token JTI tracking in Redis
-- Token validation on every request
-- CORS restricted to localhost in dev
-
-### ⚡ Recommendations for Production
-- Use HTTPS/TLS for all connections
-- Move JWT secret to secure vault (not in .env)
-- Implement IP whitelisting
-- Add rate limiting on auth endpoints
-- Use httpOnly cookies instead of localStorage for tokens
-- Implement CSRF protection
-- Add MFA (Multi-Factor Authentication)
-- Regular security audits
-
----
-
-## Test Credentials
-
-**Default test users created on startup:**
-
-| User | Email | Badge | Password | Role |
-|------|-------|-------|----------|------|
-| Admin | admin@example.com | A1001 | admin123 | admin |
-| Manager | manager@example.com | M2002 | manager123 | manager |
-| Picker | picker@example.com | P3003 | picker123 | picker |
-
----
-
-## Environment Variables
-
-**Security API configuration:**
-```bash
-ALGORITHM=HS256                        # JWT algorithm
-ACCESS_TOKEN_EXPIRE_MINUTES=15         # Access token lifetime
-REFRESH_TOKEN_EXPIRE_DAYS=7            # Refresh token lifetime
-ROTATE_REFRESH_TOKEN=true              # Auto-rotate refresh tokens
-MAX_ACTIVE_REFRESH_PER_USER=5          # Max concurrent refresh tokens
-
-REDIS_HOST=redis                       # Redis server
-REDIS_PORT=6379                        # Redis port
-REDIS_DB=0                             # Redis database
-REDIS_PREFIX=jwt_auth:                 # Key prefix for tokens
-
-USER_SERVICE_URL=http://backend:8000   # Backend URL for user validation
-USER_SERVICE_TIMEOUT=10                # Timeout for backend calls
-```
+**Backend-Level Authorization:**
+- Pickers can only see their assigned orders
+- Managers can see all orders for their warehouse
+- Admins can see everything
 
 ---
 
 ## Related Documentation
 
-- [Service Components](Service-Components.md) - Security API details
-- [API Documentation](API-Documentation.md) - Auth endpoints
-- [Setup and Installation](Setup-and-Installation.md) - Initial setup
+### Security API (Implementation)
+- [Security API Authentication Guide](https://github.com/AI-Pallet-Piler/Security-API/wiki/Authentication) - Complete JWT flows, token structure, configuration
+- [Security API Endpoints](https://github.com/AI-Pallet-Piler/Security-API/wiki/API-Endpoints) - Auth endpoint reference
+
+### Architecture (System-Level)
+- [Service Components](Service-Components.md) - Security API component details
+- [API Documentation](API-Documentation.md) - System-level API patterns
+- [Data Flow](Data-Flow.md) - Request lifecycle through system
+
+### Backend (User Data)
+- [Backend User Models](https://github.com/AI-Pallet-Piler/Backend/wiki/Database-Models) - User schema and relationships
