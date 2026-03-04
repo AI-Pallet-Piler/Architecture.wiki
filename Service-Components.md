@@ -2,8 +2,11 @@
 
 ### 1. **Front-end-Web** (React/Vite)
 **Purpose:** Web-based dashboard for warehouse management
+
 **Technology:** React, TypeScript, Vite, Tailwind CSS
+
 **Port:** 5173 (configurable via `FRONTEND_WEB_PORT`)
+
 **Key Features:**
 - Responsive web interface
 - Real-time dashboard
@@ -24,8 +27,11 @@ volumes:
 
 ### 2. **Front-end-App** (Next.js/PWA)
 **Purpose:** Mobile-optimized application with PWA capabilities
+
 **Technology:** Next.js, TypeScript, PWA, TailwindCSS
+
 **Port:** 3000 (configurable via `FRONTEND_APP_PORT`)
+
 **Key Features:**
 - Progressive Web App functionality
 - Mobile-responsive design
@@ -46,7 +52,9 @@ volumes:
 
 ### 3. **API Gateway** (FastAPI)
 **Purpose:** Central entry point for all API requests
+
 **Technology:** FastAPI, Python 3.8+, HTTPX, Uvicorn
+
 **Port:** 8080 (configurable via `API_GATEWAY_PORT`)
 
 **Key Features:**
@@ -86,7 +94,9 @@ LOG_BACKUP_COUNT        - Number of backup log files
 
 ### 4. **Backend** (FastAPI)
 **Purpose:** Core business logic and data processing
+
 **Technology:** FastAPI, Python 3.9+, SQLAlchemy, Pydantic
+
 **Port:** 8000 (configurable via `BACKEND_PORT`)
 
 **Key Features:**
@@ -120,7 +130,9 @@ ACCESS_TOKEN_EXPIRE_MINUTES   - Token expiration time
 
 ### 5. **Security API** (FastAPI)
 **Purpose:** Authentication, authorization, and token management
+
 **Technology:** FastAPI, Python, Redis, JWT
+
 **Port:** 8090 (mapped from internal 8000, configurable via `SECURITY_API_PORT`)
 
 **Key Features:**
@@ -192,7 +204,9 @@ environment:
 
 ### 7. **Redis Cache**
 **Purpose:** Session management and token caching
+
 **Image:** redis:latest
+
 **Port:** 6379 (configurable via `REDIS_PORT`)
 
 **Usage:**
@@ -208,60 +222,11 @@ environment:
 
 ---
 
-## Technology Stack
+## Related Documentation
 
-| Component | Technology | Version | Purpose |
-|-----------|-----------|---------|---------|
-| **Frontend (Web)** | React | Latest | Dashboard UI |
-| | TypeScript | Latest | Type safety |
-| | Vite | Latest | Build tool |
-| **Frontend (App)** | Next.js | Latest | PWA framework |
-| | TypeScript | Latest | Type safety |
-| | TailwindCSS | Latest | Styling |
-| **API Gateway** | FastAPI | Latest | Request routing |
-| | Python | 3.8+ | Runtime |
-| | Uvicorn | Latest | ASGI server |
-| **Backend** | FastAPI | Latest | API framework |
-| | Python | 3.9+ | Runtime |
-| | SQLAlchemy | Latest | ORM |
-| | Pydantic | Latest | Data validation |
-| **Security** | FastAPI | Latest | Auth API |
-| | Python | 3.8+ | Runtime |
-| | JWT | - | Token standard |
-| **Cache** | Redis | Latest | In-memory store |
-| **Database** | PostgreSQL | Latest | Relational DB |
-| **Orchestration** | Docker | Latest | Containerization |
-| | Docker Compose | Latest | Orchestration |
-
----
-
-## Prerequisites
-
-### System Requirements
-- **OS:** Windows 10+, macOS 10.15+, Linux (Ubuntu 18.04+)
-- **RAM:** Minimum 4GB (8GB recommended)
-- **Disk Space:** Minimum 5GB free space
-
-### Software Requirements
-1. **Docker Desktop**
-   - Download: https://www.docker.com/products/docker-desktop
-   - Includes Docker Engine and Docker Compose
-   - Minimum version: 20.10+
-
-2. **Git** (optional but recommended)
-   - Download: https://git-scm.com/
-   - For cloning repositories
-
-3. **Node.js** (optional, if developing frontend)
-   - Download: https://nodejs.org/
-   - Version: 16.0+
-
-4. **Python** (optional, if developing backend/gateway)
-   - Download: https://www.python.org/
-   - Version: 3.9+
-
-### Network Requirements
-- Ports 3000, 5173, 8000, 8080, 8090, 5432, 6379 must be available
-- Outbound internet access for pulling Docker images
+- Setup, prerequisites, and environment variables: [Setup-and-Installation.md](Setup-and-Installation.md)
+- Request lifecycle and processing paths: [Data-Flow.md](Data-Flow.md)
+- Authentication and token handling: [Authentication.md](Authentication.md)
+- Endpoint contracts and examples: [API-Documentation.md](API-Documentation.md)
 
 ---

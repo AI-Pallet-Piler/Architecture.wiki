@@ -39,6 +39,3 @@ For issues, questions, or contributions:
 4. Follow project contribution guidelines
 
 ---
-
-**Last Updated:** February 20, 2026  
-**Version:** 1.0
