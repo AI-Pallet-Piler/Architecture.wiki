@@ -1,249 +1,162 @@
 ## API Documentation
 
-**All endpoints are routed through the API Gateway at `http://localhost:8080`**
+This page provides a system-level overview of the AI-Pallet-Piler API. For complete endpoint documentation, see the service-specific wikis.
 
 ---
 
-### Gateway Endpoints
+## API Architecture
 
-**Base URL:** `http://localhost:8080`
-
-```
-GET  /health       - Health check
-GET  /live         - Liveness probe  
-GET  /ready        - Readiness probe
-GET  /metrics      - Prometheus metrics
-```
-
----
-
-### Backend API Endpoints
-
-**Routed through Gateway:** `GET|POST|PUT|DELETE /api/v1/*`
-
-#### Orders
-```
-GET    /api/v1/orders              - List orders (with pagination & filters)
-GET    /api/v1/orders/{id}         - Get specific order
-POST   /api/v1/orders              - Create new order
-PUT    /api/v1/orders/{id}         - Update order
-DELETE /api/v1/orders/{id}         - Delete order
-PUT    /api/v1/orders/{id}/status  - Update order status
-```
-
-#### Products
-```
-GET    /api/v1/products            - List all products
-GET    /api/v1/products/{id}       - Get specific product
-POST   /api/v1/products            - Create product
-PUT    /api/v1/products/{id}       - Update product
-DELETE /api/v1/products/{id}       - Delete product
-```
-
-#### Inventory
-```
-GET    /api/v1/inventory           - List inventory
-GET    /api/v1/inventory/{id}      - Get inventory by ID
-PUT    /api/v1/inventory/{id}      - Update inventory quantities
-```
-
-#### Users
-```
-GET    /api/v1/users               - List all users
-GET    /api/v1/users/{id}          - Get user by ID
-GET    /api/v1/users/by-email      - Get user by email
-POST   /api/v1/users               - Create user
-PUT    /api/v1/users/{id}          - Update user
-DELETE /api/v1/users/{id}          - Delete user
-```
-
-#### Internal Auth (Backend Only)
-```
-POST   /api/v1/auth/validate       - Validate credentials
-                                    (Called by Security API only)
-```
-
-#### Reports
-```
-GET    /api/v1/reports/dashboard   - Dashboard statistics
-GET    /api/v1/reports/orders      - Order analytics
-GET    /api/v1/reports/inventory   - Inventory analytics
-```
-
-#### Health
-```
-GET    /health                     - Database connectivity check
-GET    /                           - Service status
+```mermaid
+graph LR
+    Client["Client Apps<br/>(Web/Mobile)"]
+    GW["API Gateway<br/>Port 8080<br/>Single Entry Point"]
+    BE["Backend Service<br/>Port 8000<br/>/api/v1/*"]
+    SEC["Security API<br/>Port 8090<br/>/auth/v1/*"]
+    
+    Client -->|All Requests| GW
+    GW -->|/api/v1/*| BE
+    GW -->|/auth/v1/*| SEC
+    
+    style GW fill:#95a5a6,stroke:#2c3e50,color:#fff,stroke-width:2px
+    style BE fill:#3498db,stroke:#2c3e50,color:#fff
+    style SEC fill:#e74c3c,stroke:#2c3e50,color:#fff
 ```
 
 ---
 
-### Security API Endpoints
+## Service Endpoints
 
-**Routed through Gateway:** `POST /auth/v1/*`
+### 🔐 Security API - Authentication
+- **Base URL:** `http://localhost:8080/auth/v1` (via Gateway)
+- **Endpoints:** Login, token refresh, logout, validation
+- **Documentation:** [Security API Endpoints](https://github.com/AI-Pallet-Piler/Security-API/wiki/API-Endpoints)
 
-#### Authentication
-```
-POST   /auth/v1/login              - Email/password login (managers/admins)
-POST   /auth/v1/login-badge        - Badge login (pickers)
-POST   /auth/v1/refresh            - Refresh access token
-POST   /auth/v1/logout             - Revoke tokens
-POST   /auth/v1/validate           - Validate token
-```
+### 🖥️ Backend - Business Logic
+- **Base URL:** `http://localhost:8080/api/v1` (via Gateway)
+- **Endpoints:** Orders, products, inventory, users, reports
+- **Documentation:** [Backend API Endpoints](https://github.com/AI-Pallet-Piler/Backend/wiki/API-Endpoints)
+
+### ⚙️ API Gateway - Management
+- **Base URL:** `http://localhost:8080`
+- **Endpoints:** Health checks, metrics, probes
+- **Documentation:** [API Gateway Endpoints](https://github.com/AI-Pallet-Piler/API-gateway/wiki/Endpoints)
 
 ---
 
 ## Request/Response Format
 
-### Typical Request
-```bash
-curl -X GET http://localhost:8080/api/v1/orders \
-  -H "Authorization: Bearer eyJhbGc..." \
-  -H "Content-Type: application/json"
-```
+### Standard Response Structure
 
-### Typical Response
+All API responses follow this format:
+
 ```json
 {
-  "data": [
-    {
-      "order_id": "550e8400-e29b-41d4-a716-446655440000",
-      "customer_name": "Acme Corp",
-      "total_items": 150,
-      "status": "pending",
-      "priority": 3,
-      "created_at": "2026-03-02T10:30:00Z"
-    }
-  ],
-  "status": "success",
-  "code": 200,
-  "timestamp": "2026-03-02T10:35:00Z"
+  "data": {...},           // Response payload
+  "status": "success",     // success | error
+  "code": 200,            // HTTP status code
+  "timestamp": "2026-03-04T10:00:00Z",
+  "request_id": "abc-123..."  // Tracing ID
 }
 ```
 
+### Authentication
+
+All authenticated requests require JWT token:
+
+```
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+**Token Types:**
+- `access_token` (15 minutes) - For API calls
+- `refresh_token` (7 days) - To get new access token
+
+**See:** [Authentication Flows](Authentication.md)
+
 ### Error Response
+
 ```json
 {
   "detail": "Invalid email or password",
   "status": "error",
   "code": 401,
-  "timestamp": "2026-03-02T10:35:00Z"
+  "timestamp": "2026-03-04T10:00:00Z"
 }
 ```
 
 ---
 
-## Interactive Documentation
+## HTTP Status Codes
 
-Access Swagger UI for live API exploration:
-
-- **Backend:** http://localhost:8000/docs
-- **Security API:** http://localhost:8000/docs  
-- **Gateway:** Check `/health` endpoint
-
----
-
-## Authentication
-
-All requests (except login endpoints) require JWT token in header:
-
-```
-Authorization: Bearer <access_token>
-```
-
-**Token Types:**
-- `access_token` - Short-lived (15 minutes), used for API calls
-- `refresh_token` - Long-lived (7 days), used to get new access tokens
-
-**How to refresh:**
-```bash
-curl -X POST http://localhost:8080/auth/v1/refresh \
-  -H "Content-Type: application/json" \
-  -d '{"refresh_token": "..."}'
-```
+| Code | Meaning |
+|------|---------|
+| 200 | OK - Successful GET, PUT, DELETE |
+| 201 | Created - Successful POST |
+| 400 | Bad Request - Invalid input |
+| 401 | Unauthorized - Missing/invalid token |
+| 404 | Not Found - Resource doesn't exist |
+| 409 | Conflict - Resource already exists |
+| 500 | Server Error - Unexpected error |
+| 503 | Unavailable - Service down |
 
 ---
 
-## Data Models
+## Request Flow
 
-### User Model
-```json
-{
-  "user_id": "550e8400-...",
-  "name": "John Picker",
-  "email": "john@warehouse.com",
-  "badge_number": "P1001",
-  "role": "picker",
-  "created_at": "2026-01-15T00:00:00Z",
-  "last_login": "2026-03-02T10:00:00Z"
-}
+### Typical Request Lifecycle
+
 ```
+1. Client sends request with token
+   POST /api/v1/orders
+   Authorization: Bearer eyJhbGc...
 
-### Product Model
-```json
-{
-  "product_id": "550e8400-...",
-  "name": "Widget A",
-  "sku": "WDG-A-001",
-  "width": 20,
-  "depth": 15,
-  "height": 10,
-  "weight": 2.5,
-  "created_at": "2026-01-01T00:00:00Z"
-}
-```
+2. API Gateway receives request
+   - Validates content type
+   - Adds request ID for tracing
+   - Logs incoming request
 
-### Order Model
-```json
-{
-  "order_id": "550e8400-...",
-  "customer_name": "Acme Corp",
-  "total_items": 150,
-  "total_weight": 350,
-  "status": "pending",
-  "priority": 3,
-  "pallets": 2,
-  "packing_plan": {...},
-  "created_at": "2026-03-02T09:00:00Z",
-  "completed_at": null
-}
+3. Gateway validates token
+   - Calls Security API /auth/v1/validate
+   - Caches result in Redis (5 min)
+
+4. Gateway routes to Backend
+   - Forwards request to /api/v1/orders
+   - Includes request ID header
+
+5. Backend processes
+   - Validates request payload
+   - Queries database
+   - Returns response with same structure
+
+6. Gateway returns response
+   - Logs response
+   - Includes original request ID
+   - Sends to client
 ```
 
 ---
 
-## Status Codes
+## Request Validation
 
-| Code | Meaning | Usage |
-|------|---------|-------|
-| 200 | OK | Successful GET, PUT, DELETE |
-| 201 | Created | Successful POST (resource created) |
-| 400 | Bad Request | Invalid request syntax or parameters |
-| 401 | Unauthorized | Missing or invalid token |
-| 403 | Forbidden | Valid token but lacks permission |
-| 404 | Not Found | Resource doesn't exist |
-| 409 | Conflict | Resource already exists (uniqueness violation) |
-| 500 | Server Error | Unexpected server-side error |
+The Gateway validates all requests:
 
----
+✅ **Content-Type** must be `application/json`  
+✅ **JSON structure** must be valid  
+✅ **Request size** limited to 10MB  
+✅ **Token format** must be Bearer format  
 
-## API Versioning
+Returns `400 Bad Request` for validation failures.
 
-Current API version: **v1**
-
-All endpoints use `/api/v1/` prefix (except Gateway health checks)
 
 ---
 
-## Rate Limiting
+## Related Documentation
 
-Currently **not enforced**. May be added in future versions.
-
----
-
-## For More Information
-
-- [Backend Service Documentation](https://github.com/AI-Pallet-Piler/Backend/wiki)
-- [Security API Documentation](https://github.com/AI-Pallet-Piler/Security-API/wiki)
-- [API Gateway Documentation](https://github.com/AI-Pallet-Piler/API-gateway/wiki)
+- [Authentication Flows](Authentication.md) - Detailed login/token flows
+- [Data Flow](Data-Flow.md) - Complete request lifecycle through system
+- [Backend API Endpoints](https://github.com/AI-Pallet-Piler/Backend/wiki/API-Endpoints) - Business logic endpoints (Orders, Products, etc.)
+- [Security API Endpoints](https://github.com/AI-Pallet-Piler/Security-API/wiki/API-Endpoints) - Authentication endpoints
+- [API Gateway Endpoints](https://github.com/AI-Pallet-Piler/API-gateway/wiki/Endpoints) - Gateway management and routing
 
 ---
